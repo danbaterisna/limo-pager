@@ -1,0 +1,28 @@
+#include "gmock/gmock.h"
+
+using ::testing::DescribeMatcher;
+using ::testing::ElementsAre;
+using ::testing::Eq;
+using ::testing::ExplainMatchResult;
+using ::testing::StrEq;
+
+import text_viewer;
+
+MATCHER_P2(Line, line_no, text,
+           "is line that " + DescribeMatcher<uint32_t>(line_no, negation) +
+               " with text that " + DescribeMatcher<std::string>(text, negation)) {
+  return ExplainMatchResult(line_no, arg.line_number, result_listener) &&
+         ExplainMatchResult(text, arg.text, result_listener);
+}
+
+TEST(Viewer, InitialState) {
+  text_viewer viewer(5, 20, "line1\nline2\nline3\nline4\nline5\nline6");
+  text_viewport output = viewer.render();
+
+  EXPECT_FALSE(output.eof_visible);
+  EXPECT_THAT(output.lines, ElementsAre(Line(Eq(1), StrEq("line1\n")),
+                                        Line(Eq(2), StrEq("line2\n")),
+                                        Line(Eq(3), StrEq("line3\n")),
+                                        Line(Eq(4), StrEq("line4\n")),
+                                        Line(Eq(5), StrEq("line5\n"))));
+}
