@@ -33,10 +33,10 @@ private:
   bool OnEvent(ftxui::Event event) override {
     if (event.is_character()) {
       if (event.character() == "j") {
-        move_window_down();
+        text.move_cursor_down();
         return true;
       } else if (event.character() == "k") {
-        move_window_up();
+        text.move_cursor_up();
         return true;
       }
     }
@@ -45,8 +45,17 @@ private:
 
   ftxui::Element Render() override {
     auto viewport = text.render();
+    
+    auto render_line = [&viewport] (text_line line) {
+      auto element = ftxui::text(line.text);
+      if (line.line_number == viewport.cursor_line) {
+        element |= ftxui::bgcolor(ftxui::Color::Red);
+      }
+      return element;
+    };
+
     ftxui::Elements text_lines = viewport.lines
-      | views::transform([] (text_line s) {return ftxui::text(s.text);})
+      | views::transform(render_line)
       | ranges::to<ftxui::Elements>();
 
     ftxui::Elements text_line_numbers = viewport.lines

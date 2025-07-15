@@ -36,7 +36,7 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(sviewer src/main.cpp)
 
-target_sources(sviewer PUBLIC FILE_SET CXX_MODULES FILES src/viewer.cpp src/ui.cpp src/text.cpp)
+target_sources(sviewer PUBLIC FILE_SET CXX_MODULES FILES src/viewer.cpp src/ui.cpp) 
 
 target_include_directories(sviewer PRIVATE src)
 
