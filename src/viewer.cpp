@@ -56,9 +56,8 @@ public:
   void move_cursor_up() {
     if (cursor_line > 1) {
       cursor_line--;
-      window_start_offset = line_start(window_line_start);
       if (!cursor_in_window())
-        move_cursor_up();
+        move_window_up();
     }
   }
 
@@ -76,7 +75,7 @@ public:
     if (cursor_line < line_count()) {
       cursor_line++;
       if (!cursor_in_window())
-        move_cursor_down();
+        move_window_down();
     }
   }
 
@@ -110,7 +109,7 @@ private:
   }
 
   bool cursor_in_window() {
-    return cursor_line >= window_line_start &&
+    return window_line_start <= cursor_line &&
            cursor_line < window_line_start + window_height;
   }
 

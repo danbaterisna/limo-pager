@@ -26,3 +26,26 @@ TEST(Viewer, InitialState) {
                                         Line(Eq(4), StrEq("line4\n")),
                                         Line(Eq(5), StrEq("line5\n"))));
 }
+
+TEST(Viewer, MoveWindowDown) {
+  text_viewer viewer(2, 20, "line1\nline2\nline3\nline4\nline5\n");
+  viewer.move_window_down();
+  text_viewport output = viewer.render();
+
+  EXPECT_FALSE(output.eof_visible);
+  EXPECT_THAT(output.lines, ElementsAre(Line(Eq(2), StrEq("line2\n")),
+                                        Line(Eq(3), StrEq("line3\n"))));
+}
+
+TEST(Viewer, MoveCursorDown) {
+  text_viewer viewer(2, 20, "line1\nline2\nline3\nline4\nline5\n");
+  viewer.move_cursor_down();
+  viewer.move_cursor_down();
+  viewer.move_cursor_down();
+  text_viewport output = viewer.render();
+
+  EXPECT_FALSE(output.eof_visible);
+  EXPECT_THAT(output.cursor_line, Eq(4));
+  EXPECT_THAT(output.lines, ElementsAre(Line(Eq(3), StrEq("line3\n")),
+                                        Line(Eq(4), StrEq("line4\n"))));
+}

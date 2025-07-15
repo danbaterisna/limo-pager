@@ -22,14 +22,6 @@ private:
 
   text_viewer text;
 
-  void move_window_down() {
-    text.move_window_down();
-  }
-
-  void move_window_up() {
-    text.move_window_up();
-  }
-
   bool OnEvent(ftxui::Event event) override {
     if (event.is_character()) {
       if (event.character() == "j") {
@@ -37,6 +29,12 @@ private:
         return true;
       } else if (event.character() == "k") {
         text.move_cursor_up();
+        return true;
+      } else if (event.character() == "J") {
+        text.move_window_down();
+        return true;
+      } else if (event.character() == "K") {
+        text.move_window_up();
         return true;
       }
     }
