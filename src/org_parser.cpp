@@ -6,8 +6,9 @@ module;
 #include <vector>
 
 export module org_parser;
-import fold_parser_common;
+import folding;
 
+namespace folding {
 namespace parser {
 
 using line_ranges = std::vector<std::pair<location, location>>;
@@ -98,3 +99,4 @@ export fold_set parse_org_file(const std::string &file_contents) {
 }
 
 } // namespace parser
+} // namespace folding

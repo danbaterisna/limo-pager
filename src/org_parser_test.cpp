@@ -1,8 +1,9 @@
 #include "gmock/gmock.h"
 
-import fold_parser_common;
+import folding;
 import org_parser;
 
+using namespace folding;
 using namespace parser;
 
 using ::testing::UnorderedElementsAre;
@@ -29,7 +30,7 @@ TEST(OrgParser, ParseFile0) {
     "content\n"
     "content\n";
 
-  parser::fold_set folds = parser::parse_org_file(file_contents);
+  fold_set folds = parser::parse_org_file(file_contents);
 
   EXPECT_THAT(folds[0].start, Location(Eq(2), Eq(11)));
   EXPECT_THAT(folds[0].end, Location(Eq(3), Eq(26)));
@@ -46,7 +47,7 @@ TEST(OrgParser, ParseFile1) {
     "* header 3\n"
     "** subheader 2\n";
 
-  parser::fold_set folds = parser::parse_org_file(file_contents);
+  fold_set folds = parser::parse_org_file(file_contents);
 
   EXPECT_THAT(folds,
       UnorderedElementsAre(
