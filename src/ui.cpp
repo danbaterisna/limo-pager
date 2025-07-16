@@ -44,6 +44,10 @@ private:
   ftxui::Element Render() override {
     auto viewport = text.render();
     
+    ftxui::Elements text_line_numbers = viewport.lines
+      | views::transform([] (text_line s) {return ftxui::text(std::to_string(s.line_number) + " ");})
+      | ranges::to<ftxui::Elements>();
+    
     auto render_line = [&viewport] (text_line line) {
       auto element = ftxui::text(line.text);
       if (line.line_number == viewport.cursor_line) {
@@ -54,10 +58,6 @@ private:
 
     ftxui::Elements text_lines = viewport.lines
       | views::transform(render_line)
-      | ranges::to<ftxui::Elements>();
-
-    ftxui::Elements text_line_numbers = viewport.lines
-      | views::transform([] (text_line s) {return ftxui::text(std::to_string(s.line_number) + " ");})
       | ranges::to<ftxui::Elements>();
 
     auto elements = ftxui::hbox({vbox(text_line_numbers), vbox(text_lines)});

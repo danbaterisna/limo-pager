@@ -36,7 +36,7 @@ FetchContent_MakeAvailable(googletest)
 
 add_executable(sviewer src/main.cpp)
 
-target_sources(sviewer PUBLIC FILE_SET CXX_MODULES FILES src/viewer.cpp src/ui.cpp) 
+target_sources(sviewer PUBLIC FILE_SET CXX_MODULES FILES src/viewer.cpp src/ui.cpp src/fold_parser_common.cpp src/org_parser.cpp) 
 
 target_include_directories(sviewer PRIVATE src)
 
@@ -62,6 +62,6 @@ include(GoogleTest)
 gtest_discover_tests(test_runner)
 
 
-target_sources(test_runner PRIVATE FILE_SET CXX_MODULES FILES src/viewer.cpp )
-target_sources(test_runner PRIVATE src/viewer_test.cpp)
+target_sources(test_runner PRIVATE FILE_SET CXX_MODULES FILES src/viewer.cpp src/fold_parser_common.cpp src/org_parser.cpp)
+target_sources(test_runner PRIVATE src/viewer_test.cpp src/org_parser_test.cpp)
 target_compile_features(test_runner PUBLIC cxx_std_23)
