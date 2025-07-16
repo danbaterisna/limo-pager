@@ -7,7 +7,12 @@ using ::testing::ExplainMatchResult;
 using ::testing::StrEq;
 
 import text_viewer;
+import file;
 
+text_viewer sample_viewer(uint32_t height) {
+  auto input_file = input_file::input_file("test_file",  "line1\nline2\nline3\nline4\nline5\nline6");
+  return text_viewer(height, 20, input_file);
+}
 MATCHER_P2(Line, line_no, text,
            "is line that " + DescribeMatcher<uint32_t>(line_no, negation) +
                " with text that " + DescribeMatcher<std::string>(text, negation)) {
@@ -16,7 +21,7 @@ MATCHER_P2(Line, line_no, text,
 }
 
 TEST(Viewer, InitialState) {
-  text_viewer viewer(5, 20, "line1\nline2\nline3\nline4\nline5\nline6");
+  text_viewer viewer = sample_viewer(5);
   text_viewport output = viewer.render();
 
   EXPECT_FALSE(output.eof_visible);
@@ -28,7 +33,7 @@ TEST(Viewer, InitialState) {
 }
 
 TEST(Viewer, MoveWindowDown) {
-  text_viewer viewer(2, 20, "line1\nline2\nline3\nline4\nline5\n");
+  text_viewer viewer = sample_viewer(2);
   viewer.move_window_down();
   text_viewport output = viewer.render();
 
@@ -38,7 +43,7 @@ TEST(Viewer, MoveWindowDown) {
 }
 
 TEST(Viewer, MoveCursorDown) {
-  text_viewer viewer(2, 20, "line1\nline2\nline3\nline4\nline5\n");
+  text_viewer viewer = sample_viewer(2);
   viewer.move_cursor_down();
   viewer.move_cursor_down();
   viewer.move_cursor_down();

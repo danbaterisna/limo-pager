@@ -6,6 +6,8 @@ module;
 #include <vector>
 
 export module text_viewer;
+import file;
+import folding;
 
 export class text_line {
 public:
@@ -34,10 +36,10 @@ public:
 // might want to refactor so this class only contains rendering logic
 export class text_viewer {
 public:
-  text_viewer(uint32_t height, uint32_t width, std::string text)
+  text_viewer(uint32_t height, uint32_t width, input_file::input_file file)
       : window_height(height), window_width(width), window_start_offset(0),
         window_line_start(1), cursor_line(1), cursor_column(1),
-        text(std::move(text)) {
+        file(file), fold_db(file.get_folds()) {
 
     initialize_line_starts();
   }
@@ -81,18 +83,15 @@ public:
 
   // Returns the list of lines visible at the current start point.
   text_viewport render() const {
+
+    // so this has to worry about folds now
     std::vector<text_line> lines;
-    for (uint32_t line_to_render = window_line_start;
-         line_to_render <= line_count() &&
-         line_to_render - window_line_start < window_height;
-         ++line_to_render) {
-      uint32_t render_start =
-          std::max(window_start_offset, line_start(line_to_render));
-      uint32_t render_end = line_to_render == line_count()
-                                ? text_length()
-                                : line_start(line_to_render + 1);
-      lines.emplace_back(line_to_render,
-                         text.substr(render_start, render_end - render_start));
+    uint32_t line_to_render = window_line_start;
+    while (line_to_render <= line_count() &&
+        line_to_render < window_line_start + window_height) {
+      auto [next_line, rendered] = render_single_line(line_to_render);
+      lines.push_back(rendered);
+      line_to_render = next_line;
     }
     return text_viewport(lines,
                          window_line_start + window_height > line_count(),
@@ -100,7 +99,40 @@ public:
   }
 
 private:
+  
+  // returns the line number of the next line after this line is rendered
+  // and the line itself
+  std::pair<uint32_t, text_line> render_single_line(uint32_t starting_line) const {
+    // we need to check if there are any folds on this line, and skip them accordingly
+    std::string text_content{};
+    uint32_t current_line = starting_line, current_offset = line_start(starting_line);
+
+    auto render_range = [&] (uint32_t start, uint32_t end) {
+      text_content += file.get_text().substr(start, end - start + 1);
+      current_offset = end + 1;
+      if (end >= line_end(current_line)) ++current_line;
+    };
+
+    while (current_line == starting_line) {
+      auto next_fold_id = fold_db.get_next_fold(current_offset);
+      if (next_fold_id.has_value()) {
+        // render until fold. then add a placeholder, then move the current offset
+        auto next_fold = fold_db.get_fold(next_fold_id.value());
+        render_range(current_offset, next_fold.start.byte_offset - 1);
+        text_content += "[...]";
+        current_offset = next_fold.end.byte_offset + 1;
+        current_line = next_fold.end.line_number;
+      } else {
+        // no next fold, render until end of current line
+        render_range(current_offset, line_end(current_line));
+      }
+    }
+
+    return {current_line, text_line(starting_line, text_content)};
+  }
+
   void initialize_line_starts() {
+    auto text = file.get_text();
     line_starts.push_back(0);
     for (uint32_t offset = 1; offset < text_length(); ++offset) {
       if (text[offset] == '\n' && offset + 1 < text_length())
@@ -119,12 +151,15 @@ private:
   }
   uint32_t line_length(uint32_t line_number) const {
     if (line_number == line_starts.size()) {
-      return text.size() - line_start(line_number);
+      return file.get_text().size() - line_start(line_number);
     } else {
-      return line_start(line_number) - line_start(line_number + 1);
+      return line_start(line_number + 1) - line_start(line_number);
     }
   }
-  uint32_t text_length() const { return text.size(); }
+  uint32_t line_end(uint32_t line_number) const {
+    return line_start(line_number) + line_length(line_number) - 1;
+  }
+  uint32_t text_length() const { return file.get_text().size(); }
   uint32_t window_height, window_width;
 
   // current location of the cursor
@@ -138,6 +173,7 @@ private:
   // the first line visible in the window.
   uint32_t window_line_start;
 
-  std::string text;
+  input_file::input_file file;
+  folding::fold_database fold_db;
   std::vector<uint32_t> line_starts;
 };

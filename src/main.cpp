@@ -8,6 +8,7 @@
 
 import ui;
 import text_viewer;
+import file;
 
 std::string read_file(std::string filename) {
   std::ifstream file{filename};
@@ -26,11 +27,13 @@ int main(int argc, char** argv) {
     return 1;
   }
 
+  auto filename = std::string(argv[1]);
   auto text_to_display = read_file(std::string(argv[1]));
+  auto input = input_file::input_file(filename, text_to_display);
 
   auto screen = ScreenInteractive::Fullscreen();
   auto screen_dims = Terminal::Size();
-  auto viewer = text_viewer(screen_dims.dimy, screen_dims.dimx, text_to_display);
+  auto viewer = text_viewer(screen_dims.dimy, screen_dims.dimx, input);
 
   auto component = main_ui(viewer);
 

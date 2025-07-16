@@ -1,11 +1,14 @@
 module;
 
-#include <optional>
 #include <cstdint>
-#include <vector>
 #include <map>
+#include <optional>
+#include <ranges>
+#include <vector>
 
 export module folding;
+
+namespace folding {
 
 export struct location {
   uint32_t line_number, byte_offset;
@@ -21,28 +24,36 @@ export struct fold {
 export using fold_set = std::vector<fold>;
 
 export class fold_database {
-public:
-
-  // handles for fold. can only be created inside a fold_database
-  class id {
-    uint32_t v;
-    id(uint32_t v) : v{v} {}
+  class id_key {
     friend fold_database;
+    id_key() {}
+  };
+
+public:
+  fold_database() = default;
+  fold_database(fold_set folds_) : folds(std::move(folds_)) {
+    for (const auto &[idx, fold] : folds | std::views::enumerate) {
+      fold_state[id(idx, id_key{})] = false;
+      folds_by_start_offset.emplace(fold.start.byte_offset, id(idx, id_key{}));
+    }
+  }
+
+  // handles for fold. the id_key constructor parameter ensures
+  // it can only be created inside a fold_database
+  struct id {
+    uint32_t v;
+    id(uint32_t v, id_key) : v{v} {}
+    friend fold_database;
+    auto operator<=>(const id &) const = default;
   };
 
   using offset = uint32_t;
-  bool is_open(id fold_id) { return true; }
-  fold get_fold(id fold_id) {
-    return folds[fold_id.v];
- }
-  void close_fold(id fold_id) {
-    fold_state[fold_id] = false;
-  }
-  void open_fold (id fold_id) {
-    fold_state[fold_id] = true;
-  }
+  bool is_open(id fold_id) const { return true; }
+  fold get_fold(id fold_id) const { return folds[fold_id.v]; }
+  void close_fold(id fold_id) { fold_state[fold_id] = false; }
+  void open_fold(id fold_id) { fold_state[fold_id] = true; }
 
-  std::optional<id> get_next_fold(offset offset) {
+  std::optional<id> get_next_fold(offset offset) const {
     auto next_fold = folds_by_start_offset.lower_bound(offset);
     if (next_fold == folds_by_start_offset.end()) {
       return std::nullopt;
@@ -52,8 +63,9 @@ public:
   }
 
 private:
-
   fold_set folds;
   std::map<id, bool> fold_state;
   std::map<offset, id> folds_by_start_offset;
 };
+
+} // namespace folding
