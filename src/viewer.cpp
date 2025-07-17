@@ -87,8 +87,7 @@ public:
     // so this has to worry about folds now
     std::vector<text_line> lines;
     uint32_t line_to_render = window_line_start;
-    while (line_to_render <= line_count() &&
-        line_to_render < window_line_start + window_height) {
+    while (line_to_render <= line_count() && lines.size() < window_height) {
       auto [next_line, rendered] = render_single_line(line_to_render);
       lines.push_back(rendered);
       line_to_render = next_line;
@@ -114,14 +113,18 @@ private:
     };
 
     while (current_line == starting_line) {
-      auto next_fold_id = fold_db.get_next_fold(current_offset);
+      auto next_fold_id = fold_db.get_next_closed_fold(current_offset);
       if (next_fold_id.has_value()) {
         // render until fold. then add a placeholder, then move the current offset
         auto next_fold = fold_db.get_fold(next_fold_id.value());
-        render_range(current_offset, next_fold.start.byte_offset - 1);
-        text_content += "[...]";
-        current_offset = next_fold.end.byte_offset + 1;
-        current_line = next_fold.end.line_number;
+        if (next_fold.start.line_number > starting_line || fold_db.is_open(next_fold_id.value())) {
+          render_range(current_offset, line_end(current_line));
+        } else {
+          render_range(current_offset, next_fold.start.byte_offset - 1);
+          text_content += "[...]";
+          current_offset = next_fold.end.byte_offset + 1;
+          current_line = next_fold.end.line_number;
+        }
       } else {
         // no next fold, render until end of current line
         render_range(current_offset, line_end(current_line));

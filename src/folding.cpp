@@ -23,6 +23,7 @@ export struct fold {
 
 export using fold_set = std::vector<fold>;
 
+// this whole DB can be optimized
 export class fold_database {
   class id_key {
     friend fold_database;
@@ -48,7 +49,7 @@ public:
   };
 
   using offset = uint32_t;
-  bool is_open(id fold_id) const { return true; }
+  bool is_open(id fold_id) const { return fold_state.at(fold_id); }
   fold get_fold(id fold_id) const { return folds[fold_id.v]; }
   void close_fold(id fold_id) { fold_state[fold_id] = false; }
   void open_fold(id fold_id) { fold_state[fold_id] = true; }
@@ -59,6 +60,20 @@ public:
       return std::nullopt;
     } else {
       return next_fold->second;
+    }
+  }
+
+  std::optional<id> get_next_closed_fold(offset offset) const {
+    auto next_fold = folds_by_start_offset.lower_bound(offset);
+    if (next_fold == folds_by_start_offset.end()) {
+      return std::nullopt;
+    } else {
+      auto possible_next = next_fold->second;
+      if (!is_open(possible_next)) {
+        return possible_next;
+      } else {
+        return get_next_closed_fold(get_fold(possible_next).start.byte_offset + 1);
+      }
     }
   }
 
