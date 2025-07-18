@@ -36,6 +36,8 @@ private:
       } else if (event.character() == "K") {
         text.move_window_up();
         return true;
+      } else if (event.character() == "z") {
+        text.toggle_next_fold_on_line();
       }
     }
     return false;

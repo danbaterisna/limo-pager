@@ -53,6 +53,7 @@ public:
   fold get_fold(id fold_id) const { return folds[fold_id.v]; }
   void close_fold(id fold_id) { fold_state[fold_id] = false; }
   void open_fold(id fold_id) { fold_state[fold_id] = true; }
+  void toggle_fold(id fold_id) { fold_state[fold_id] = !fold_state[fold_id]; }
 
   std::optional<id> get_next_fold(offset offset) const {
     auto next_fold = folds_by_start_offset.lower_bound(offset);
@@ -72,7 +73,8 @@ public:
       if (!is_open(possible_next)) {
         return possible_next;
       } else {
-        return get_next_closed_fold(get_fold(possible_next).start.byte_offset + 1);
+        return get_next_closed_fold(get_fold(possible_next).start.byte_offset +
+                                    1);
       }
     }
   }

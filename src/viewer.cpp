@@ -81,6 +81,15 @@ public:
     }
   }
 
+  // this might need to be changed to account for when the cursor is INSIDE a fold
+  void toggle_next_fold_on_line() {
+    auto current_line_offset = line_start(cursor_line);
+    auto possible_next_fold = fold_db.get_next_fold(current_line_offset);
+    if (possible_next_fold.has_value() && fold_db.get_fold(possible_next_fold.value()).start.line_number == cursor_line) {
+      fold_db.toggle_fold(possible_next_fold.value());
+    }
+  }
+
   // Returns the list of lines visible at the current start point.
   text_viewport render() const {
 
