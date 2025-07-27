@@ -30,12 +30,12 @@ private:
       } else if (event.character() == "k") {
         text.move_cursor_up();
         return true;
-      } else if (event.character() == "J") {
-        text.move_window_down();
-        return true;
-      } else if (event.character() == "K") {
-        text.move_window_up();
-        return true;
+      // } else if (event.character() == "J") {
+      //   text.move_window_down();
+      //   return true;
+      // } else if (event.character() == "K") {
+      //   text.move_window_up();
+      //   return true;
       } else if (event.character() == "z") {
         text.toggle_next_fold_on_line();
       }

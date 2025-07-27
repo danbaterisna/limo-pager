@@ -36,60 +36,60 @@ public:
 // might want to refactor so this class only contains rendering logic
 export class text_viewer {
 private:
-  template <typename Self> auto && get_fold_db(this Self &&self) {
+  template <typename Self> auto &&get_fold_db(this Self &&self) {
     return self.file.get_fold_db();
   }
+
 public:
   text_viewer(uint32_t height, uint32_t width, input_file::input_file file)
       : window_height(height), window_width(width), window_start_offset(0),
-        window_line_start(1), cursor_line(1), cursor_column(1),
-        file(file) {
+        window_line_start(1), cursor_line(1), cursor_column(1), file(file) {
 
     initialize_line_starts();
   }
 
-  // move the window up by one text line
-  void move_window_up() {
-    if (window_line_start > 1) {
-      window_line_start--;
-      window_start_offset = line_start(window_line_start);
-      if (!cursor_in_window())
+  void force_cursor_inside_window() {
+    while (!cursor_in_window()) {
+      if (cursor_line > window_line_start) {
         move_cursor_up();
-    }
-  }
-
-  // move the cursor up by one text line
-  void move_cursor_up() {
-    if (cursor_line > 1) {
-      cursor_line--;
-      if (!cursor_in_window())
-        move_window_up();
-    }
-  }
-
-  // move the window down by one text line
-  void move_window_down() {
-    if (window_line_start < line_count()) {
-      window_line_start++;
-      window_start_offset = line_start(window_line_start);
-      if (!cursor_in_window())
+      } else {
         move_cursor_down();
+      }
+    }
+  }
+
+  void force_window_cover_cursor() {
+    while (!cursor_in_window()) {
+      if (cursor_line > window_line_start) {
+        window_line_start++;
+      } else {
+        window_line_start--;
+      }
     }
   }
 
   void move_cursor_down() {
-    if (cursor_line < line_count()) {
-      cursor_line++;
-      if (!cursor_in_window())
-        move_window_down();
+    auto next_line = file.get_loc_map().get_next_virtual_line(folding::location(cursor_line, line_start(cursor_line)));
+    if (next_line) {
+      set_cursor_line(next_line.value());
     }
   }
 
-  // this might need to be changed to account for when the cursor is INSIDE a fold
+  void move_cursor_up() {
+    auto prev_line = file.get_loc_map().get_prev_virtual_line(folding::location(cursor_line, line_start(cursor_line)));
+    if (prev_line) {
+      set_cursor_line(prev_line.value());
+    }
+  }
+
+  // this might need to be changed to account for when the cursor is INSIDE a
+  // fold
   void toggle_next_fold_on_line() {
     auto current_line_offset = line_start(cursor_line);
     auto possible_next_fold = get_fold_db()->get_next_fold(current_line_offset);
-    if (possible_next_fold.has_value() && get_fold_db()->get_fold(possible_next_fold.value()).start.line_number == cursor_line) {
+    if (possible_next_fold.has_value() &&
+        get_fold_db()->get_fold(possible_next_fold.value()).start.line_number ==
+            cursor_line) {
       get_fold_db()->toggle_fold(possible_next_fold.value());
     }
   }
@@ -111,26 +111,31 @@ public:
   }
 
 private:
-  
   // returns the line number of the next line after this line is rendered
   // and the line itself
-  std::pair<uint32_t, text_line> render_single_line(uint32_t starting_line) const {
-    // we need to check if there are any folds on this line, and skip them accordingly
+  std::pair<uint32_t, text_line>
+  render_single_line(uint32_t starting_line) const {
+    // we need to check if there are any folds on this line, and skip them
+    // accordingly
     std::string text_content{};
-    uint32_t current_line = starting_line, current_offset = line_start(starting_line);
+    uint32_t current_line = starting_line,
+             current_offset = line_start(starting_line);
 
-    auto render_range = [&] (uint32_t start, uint32_t end) {
+    auto render_range = [&](uint32_t start, uint32_t end) {
       text_content += file.get_text().substr(start, end - start + 1);
       current_offset = end + 1;
-      if (end >= line_end(current_line)) ++current_line;
+      if (end >= line_end(current_line))
+        ++current_line;
     };
 
     while (current_line == starting_line) {
       auto next_fold_id = get_fold_db()->get_next_closed_fold(current_offset);
       if (next_fold_id.has_value()) {
-        // render until fold. then add a placeholder, then move the current offset
+        // render until fold. then add a placeholder, then move the current
+        // offset
         auto next_fold = get_fold_db()->get_fold(next_fold_id.value());
-        if (next_fold.start.line_number > starting_line || get_fold_db()->is_open(next_fold_id.value())) {
+        if (next_fold.start.line_number > starting_line ||
+            get_fold_db()->is_open(next_fold_id.value())) {
           render_range(current_offset, line_end(current_line));
         } else {
           render_range(current_offset, next_fold.start.byte_offset - 1);
@@ -145,6 +150,11 @@ private:
     }
 
     return {current_line, text_line(starting_line, text_content)};
+  }
+
+  void set_cursor_line(uint32_t line) {
+    cursor_line = line;
+    force_window_cover_cursor();
   }
 
   void initialize_line_starts() {
@@ -190,5 +200,7 @@ private:
   uint32_t window_line_start;
 
   input_file::input_file file;
+
+  // TODO remove this; use the one in the loc map instead
   std::vector<uint32_t> line_starts;
 };
