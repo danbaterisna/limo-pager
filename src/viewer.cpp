@@ -51,9 +51,9 @@ public:
   void force_cursor_inside_window() {
     while (!cursor_in_window()) {
       if (cursor_line > window_line_start) {
-        move_cursor_up();
+        move_cursor_up(false);
       } else {
-        move_cursor_down();
+        move_cursor_down(false);
       }
     }
   }
@@ -61,24 +61,42 @@ public:
   void force_window_cover_cursor() {
     while (!cursor_in_window()) {
       if (cursor_line > window_line_start) {
-        window_line_start++;
+        move_window_down(false);
       } else {
-        window_line_start--;
+        move_window_up(false);
       }
     }
   }
 
-  void move_cursor_down() {
-    auto next_line = file.get_loc_map().get_next_virtual_line(folding::location(cursor_line, line_start(cursor_line)));
+  void move_cursor_down(bool snap_window = true) {
+    auto next_line = file.get_loc_map().get_next_virtual_line(
+        folding::location(cursor_line, line_start(cursor_line)));
     if (next_line) {
-      set_cursor_line(next_line.value());
+      set_cursor_line(next_line.value(), snap_window);
     }
   }
 
-  void move_cursor_up() {
-    auto prev_line = file.get_loc_map().get_prev_virtual_line(folding::location(cursor_line, line_start(cursor_line)));
+  void move_cursor_up(bool snap_window = true) {
+    auto prev_line = file.get_loc_map().get_prev_virtual_line(
+        folding::location(cursor_line, line_start(cursor_line)));
     if (prev_line) {
-      set_cursor_line(prev_line.value());
+      set_cursor_line(prev_line.value(), snap_window);
+    }
+  }
+
+  void move_window_down(bool snap_cursor = true) {
+    auto next_line = file.get_loc_map().get_next_virtual_line(
+        folding::location(window_line_start, window_start_offset));
+    if (next_line) {
+      set_window_line(next_line.value(), snap_cursor);
+    }
+  }
+
+  void move_window_up(bool snap_cursor = true) {
+    auto prev_line = file.get_loc_map().get_prev_virtual_line(
+        folding::location(window_line_start, window_start_offset));
+    if (prev_line) {
+      set_window_line(prev_line.value(), snap_cursor);
     }
   }
 
@@ -152,9 +170,17 @@ private:
     return {current_line, text_line(starting_line, text_content)};
   }
 
-  void set_cursor_line(uint32_t line) {
+  void set_cursor_line(uint32_t line, bool snap_window) {
     cursor_line = line;
-    force_window_cover_cursor();
+    if (snap_window)
+      force_window_cover_cursor();
+  }
+
+  void set_window_line(uint32_t line, bool snap_cursor) {
+    window_line_start = line;
+    window_start_offset = line_start(line);
+    if (snap_cursor)
+      force_cursor_inside_window();
   }
 
   void initialize_line_starts() {
