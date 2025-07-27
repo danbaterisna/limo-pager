@@ -35,11 +35,15 @@ public:
 
 // might want to refactor so this class only contains rendering logic
 export class text_viewer {
+private:
+  template <typename Self> auto && get_fold_db(this Self &&self) {
+    return self.file.get_fold_db();
+  }
 public:
   text_viewer(uint32_t height, uint32_t width, input_file::input_file file)
       : window_height(height), window_width(width), window_start_offset(0),
         window_line_start(1), cursor_line(1), cursor_column(1),
-        file(file), fold_db(file.get_folds()) {
+        file(file) {
 
     initialize_line_starts();
   }
@@ -84,9 +88,9 @@ public:
   // this might need to be changed to account for when the cursor is INSIDE a fold
   void toggle_next_fold_on_line() {
     auto current_line_offset = line_start(cursor_line);
-    auto possible_next_fold = fold_db.get_next_fold(current_line_offset);
-    if (possible_next_fold.has_value() && fold_db.get_fold(possible_next_fold.value()).start.line_number == cursor_line) {
-      fold_db.toggle_fold(possible_next_fold.value());
+    auto possible_next_fold = get_fold_db()->get_next_fold(current_line_offset);
+    if (possible_next_fold.has_value() && get_fold_db()->get_fold(possible_next_fold.value()).start.line_number == cursor_line) {
+      get_fold_db()->toggle_fold(possible_next_fold.value());
     }
   }
 
@@ -122,11 +126,11 @@ private:
     };
 
     while (current_line == starting_line) {
-      auto next_fold_id = fold_db.get_next_closed_fold(current_offset);
+      auto next_fold_id = get_fold_db()->get_next_closed_fold(current_offset);
       if (next_fold_id.has_value()) {
         // render until fold. then add a placeholder, then move the current offset
-        auto next_fold = fold_db.get_fold(next_fold_id.value());
-        if (next_fold.start.line_number > starting_line || fold_db.is_open(next_fold_id.value())) {
+        auto next_fold = get_fold_db()->get_fold(next_fold_id.value());
+        if (next_fold.start.line_number > starting_line || get_fold_db()->is_open(next_fold_id.value())) {
           render_range(current_offset, line_end(current_line));
         } else {
           render_range(current_offset, next_fold.start.byte_offset - 1);
@@ -186,6 +190,5 @@ private:
   uint32_t window_line_start;
 
   input_file::input_file file;
-  folding::fold_database fold_db;
   std::vector<uint32_t> line_starts;
 };

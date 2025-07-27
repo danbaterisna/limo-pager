@@ -55,6 +55,19 @@ public:
   void open_fold(id fold_id) { fold_state[fold_id] = true; }
   void toggle_fold(id fold_id) { fold_state[fold_id] = !fold_state[fold_id]; }
 
+  std::optional<id> largest_closed_surrounding_fold(offset offset) const {
+    std::optional<id> ans{std::nullopt};
+    for (const auto &[fold_start, fold_id] : folds_by_start_offset) {
+      auto fold = get_fold(fold_id);
+      if (fold_start <= offset && offset <= fold.end.byte_offset && !is_open(fold_id)) {
+        if (!ans.has_value() || fold.start.byte_offset < get_fold(*ans).start.byte_offset) {
+          ans = fold_id;
+        }
+      }
+    }
+    return ans;
+  }
+
   std::optional<id> get_next_fold(offset offset) const {
     auto next_fold = folds_by_start_offset.lower_bound(offset);
     if (next_fold == folds_by_start_offset.end()) {

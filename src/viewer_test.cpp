@@ -10,7 +10,7 @@ import text_viewer;
 import file;
 
 text_viewer sample_viewer(uint32_t height) {
-  auto input_file = input_file::input_file("test_file",  "line1\nline2\nline3\nline4\nline5\nline6");
+  auto input_file = input_file::input_file("test_file",  "line1\nline2\nline3\nline4\nline5\nline6\n");
   return text_viewer(height, 20, input_file);
 }
 MATCHER_P2(Line, line_no, text,
