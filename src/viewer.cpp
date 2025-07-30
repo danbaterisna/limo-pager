@@ -115,10 +115,10 @@ public:
   // Returns the list of lines visible at the current start point.
   text_viewport render() const {
 
-    // so this has to worry about folds now
     std::vector<text_line> lines;
     uint32_t line_to_render = window_line_start;
-    while (line_to_render <= line_count() && lines.size() < window_height) {
+    uint32_t line_to_stop = virtual_window_end();
+    while (line_to_render <= line_count() && line_to_render < line_to_stop) {
       auto [next_line, rendered] = render_single_line(line_to_render);
       lines.push_back(rendered);
       line_to_render = next_line;
@@ -129,6 +129,14 @@ public:
   }
 
 private:
+
+  uint32_t virtual_window_end() const {
+    uint32_t current_line = window_line_start;
+    for (uint32_t rendered_line_count = 0; rendered_line_count < window_height && current_line <= line_count();
+        current_line = render_single_line(current_line).first, rendered_line_count++) {}
+    return current_line;
+  }
+
   // returns the line number of the next line after this line is rendered
   // and the line itself
   std::pair<uint32_t, text_line>
@@ -194,7 +202,7 @@ private:
 
   bool cursor_in_window() {
     return window_line_start <= cursor_line &&
-           cursor_line < window_line_start + window_height;
+           cursor_line < virtual_window_end();
   }
 
   uint32_t line_count() const { return line_starts.size(); }

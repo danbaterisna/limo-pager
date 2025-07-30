@@ -18,15 +18,15 @@ public:
             folding::parser::parse_org_file(text))),
         loc_map(text, fold_db) {}
 
-  template <typename Self> auto && get_text(this Self &&self) {
+  template <typename Self> auto &&get_text(this Self &&self) {
     return self.text;
   }
 
-  template <typename Self> auto && get_fold_db(this Self &&self) {
+  template <typename Self> auto &&get_fold_db(this Self &&self) {
     return self.fold_db;
   }
 
-  template <typename Self> auto && get_loc_map(this Self &&self) {
+  template <typename Self> auto &&get_loc_map(this Self &&self) {
     return self.loc_map;
   }
 
@@ -34,6 +34,5 @@ public:
   std::string text;
   std::shared_ptr<folding::fold_database> fold_db;
   virtual_location::location_map loc_map;
-
 };
 } // namespace input_file
