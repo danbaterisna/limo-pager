@@ -156,21 +156,23 @@ private:
 
     while (current_line == starting_line) {
       auto next_fold_id = get_fold_db()->get_next_closed_fold(current_offset);
-      if (next_fold_id.has_value()) {
-        // render until fold. then add a placeholder, then move the current
-        // offset
-        auto next_fold = get_fold_db()->get_fold(next_fold_id.value());
-        if (next_fold.start.line_number > starting_line ||
-            get_fold_db()->is_open(next_fold_id.value())) {
-          render_range(current_offset, line_end(current_line));
-        } else {
-          render_range(current_offset, next_fold.start.byte_offset - 1);
-          text_content += "[...]";
-          current_offset = next_fold.end.byte_offset + 1;
-          current_line = next_fold.end.line_number;
+      // if there is a fold on the current line, and we're not there yet, render until the fold
+      if (next_fold_id.has_value() && get_fold_db()->get_fold(*next_fold_id).start.line_number == starting_line) {
+        render_range(current_offset, get_fold_db()->get_fold(*next_fold_id).start.byte_offset - 1);
+        continue;
+      }
+      auto enclosing_fold = get_fold_db()->largest_closed_surrounding_fold(current_offset);
+      if (enclosing_fold.has_value()) {
+        // render the fold itself
+        auto next_fold = get_fold_db()->get_fold(*enclosing_fold); 
+        text_content += "[...]";
+        current_offset = next_fold.end.byte_offset + 1;
+        current_line = next_fold.end.line_number;
+        if (current_offset > line_end(current_line)) {
+          ++current_line;
         }
       } else {
-        // no next fold, render until end of current line
+        // no folds, just render until end of line
         render_range(current_offset, line_end(current_line));
       }
     }
