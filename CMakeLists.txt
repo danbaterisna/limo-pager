@@ -69,5 +69,5 @@ gtest_discover_tests(test_runner)
 
 
 target_sources(test_runner PRIVATE FILE_SET CXX_MODULES FILES src/viewer.cpp src/org_parser.cpp src/folding.cpp src/virtual_locations.cpp src/file.cpp)
-target_sources(test_runner PRIVATE src/viewer_test.cpp src/org_parser_test.cpp)
+target_sources(test_runner PRIVATE src/viewer_test.cpp src/org_parser_test.cpp src/viewer_fold_test.cpp)
 target_compile_features(test_runner PUBLIC cxx_std_23)

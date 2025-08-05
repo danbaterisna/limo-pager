@@ -7,18 +7,22 @@ using ::testing::ExplainMatchResult;
 using ::testing::StrEq;
 
 import text_viewer;
+import folding;
 import file;
+
+MATCHER_P2(Line, line_no, text,
+           "is line that " + DescribeMatcher<uint32_t>(line_no, negation) +
+               +(negation ? " or" : " with") + " text that " +
+               DescribeMatcher<std::string>(text, negation)) {
+  return ExplainMatchResult(line_no, arg.line_number, result_listener) &&
+         ExplainMatchResult(text, arg.text, result_listener);
+}
 
 text_viewer sample_viewer(uint32_t height) {
   auto input_file = input_file::input_file("test_file",  "line1\nline2\nline3\nline4\nline5\nline6\n");
   return text_viewer(height, 20, input_file);
 }
-MATCHER_P2(Line, line_no, text,
-           "is line that " + DescribeMatcher<uint32_t>(line_no, negation) +
-               " with text that " + DescribeMatcher<std::string>(text, negation)) {
-  return ExplainMatchResult(line_no, arg.line_number, result_listener) &&
-         ExplainMatchResult(text, arg.text, result_listener);
-}
+
 
 TEST(Viewer, InitialState) {
   text_viewer viewer = sample_viewer(5);

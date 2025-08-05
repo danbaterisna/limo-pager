@@ -2,6 +2,7 @@ module;
 
 #include <memory>
 #include <string>
+#include <functional>
 
 export module file;
 
@@ -10,12 +11,21 @@ import org_parser;
 import virtual_locations;
 
 namespace input_file {
+
+folding::fold_provider default_provider(const std::string &filename) {
+  return folding::fold_provider{folding::parser::parse_org_file};
+}
+
 export class input_file {
 public:
+  input_file(std::string filename, std::string text_, const folding::fold_provider &fp)
+      : filename(std::move(filename)), text(std::move(text_)),
+        fold_db(std::make_shared<folding::fold_database>(fp(text))),
+        loc_map(text, fold_db) {}
+
   input_file(std::string filename, std::string text_)
       : filename(std::move(filename)), text(std::move(text_)),
-        fold_db(std::make_shared<folding::fold_database>(
-            folding::parser::parse_org_file(text))),
+        fold_db(std::make_shared<folding::fold_database>(default_provider(filename)(text))),
         loc_map(text, fold_db) {}
 
   template <typename Self> auto &&get_text(this Self &&self) {
