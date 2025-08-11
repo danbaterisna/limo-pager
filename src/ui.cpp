@@ -9,6 +9,14 @@ export module ui;
 
 import text_viewer;
 
+namespace colors {
+  using namespace ftxui;
+
+  const auto current_line_bg = Color::GrayDark;
+  const auto current_line_number_fg = Color::Yellow;
+  const auto line_number_fg = Color::GrayDark;
+};
+
 namespace ranges = std::ranges;
 namespace views = ranges::views;
 
@@ -45,15 +53,21 @@ private:
 
   ftxui::Element Render() override {
     auto viewport = text.render();
+
+    auto render_line_number = [&viewport] (text_line line) {
+      auto fg_color = (line.line_number == viewport.cursor_line ? colors::current_line_number_fg : colors::line_number_fg);
+      auto element = ftxui::text(std::to_string(line.line_number) + " ") | ftxui::color(fg_color);
+      return element;
+    };
     
     ftxui::Elements text_line_numbers = viewport.lines
-      | views::transform([] (text_line s) {return ftxui::text(std::to_string(s.line_number) + " ");})
+      | views::transform(render_line_number)
       | ranges::to<ftxui::Elements>();
     
     auto render_line = [&viewport] (text_line line) {
       auto element = ftxui::text(line.text);
       if (line.line_number == viewport.cursor_line) {
-        element |= ftxui::bgcolor(ftxui::Color::Red);
+        element |= ftxui::bgcolor(colors::current_line_bg);
       }
       return element;
     };
@@ -69,5 +83,9 @@ private:
     return elements;
   }
 };
+
+// class command_line : public ftxui:ComponentBase {
+//
+// }
 
 export ftxui::Component main_ui(text_viewer t) { return ftxui::Make<pager>(std::move(t)); }
