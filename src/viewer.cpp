@@ -148,7 +148,12 @@ private:
              current_offset = line_start(starting_line);
 
     auto render_range = [&](uint32_t start, uint32_t end) {
-      text_content += file.get_text().substr(start, end - start + 1);
+      uint32_t substr_length = end - start + 1;
+
+      // remove any newlines at the end of the string
+      if (file.get_text()[end] == '\n') --substr_length;
+
+      text_content += file.get_text().substr(start, substr_length);
       current_offset = end + 1;
       if (end >= line_end(current_line))
         ++current_line;
