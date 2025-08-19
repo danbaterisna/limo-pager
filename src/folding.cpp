@@ -60,10 +60,12 @@ public:
   void close_fold(id fold_id) { 
     fold_state[fold_id] = false;
     closed_fold_starts.insert(get_fold(fold_id).start.byte_offset);
+    clear_largest_closed_cache();
   }
   void open_fold(id fold_id) { 
     fold_state[fold_id] = true;
     closed_fold_starts.erase(get_fold(fold_id).start.byte_offset);
+    clear_largest_closed_cache();
   }
   void toggle_fold(id fold_id) {
     if (fold_state[fold_id]) {
@@ -71,9 +73,13 @@ public:
     } else {
       open_fold(fold_id);
     }
+    clear_largest_closed_cache();
   }
 
   std::optional<id> largest_closed_surrounding_fold(offset offset) const {
+    if (largest_closed_cache.contains(offset)) {
+      return largest_closed_cache.at(offset);
+    }
     std::optional<id> ans{std::nullopt};
     for (const auto &[fold_start, fold_id] : folds_by_start_offset) {
       auto fold = get_fold(fold_id);
@@ -85,6 +91,7 @@ public:
         }
       }
     }
+    largest_closed_cache.insert(std::pair{offset, ans});
     return ans;
   }
 
@@ -130,6 +137,12 @@ private:
   std::map<id, bool> fold_state;
   std::map<offset, id> folds_by_start_offset;
   std::set<offset> closed_fold_starts;
+
+  mutable std::map<offset, std::optional<id>> largest_closed_cache;
+
+  void clear_largest_closed_cache() {
+    largest_closed_cache.clear();
+  }
 };
 
 } // namespace folding
