@@ -42,7 +42,9 @@ target_sources(sviewer PUBLIC FILE_SET CXX_MODULES FILES
   src/org_parser.cpp 
   src/folding.cpp
   src/virtual_locations.cpp
-  src/file.cpp)
+  src/file.cpp
+  src/event_helper.cpp
+)
 
 target_include_directories(sviewer PRIVATE src)
 

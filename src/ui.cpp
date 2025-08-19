@@ -1,21 +1,22 @@
 module;
-#include <ranges>
+#include <cassert>
 #include <ftxui/component/component.hpp>
 #include <ftxui/component/event.hpp>
 #include <ftxui/dom/elements.hpp>
-#include <cassert>
+#include <ranges>
 
 export module ui;
 
 import text_viewer;
+import event_helper;
 
 namespace colors {
-  using namespace ftxui;
+using namespace ftxui;
 
-  const auto current_line_bg = Color::GrayDark;
-  const auto current_line_number_fg = Color::Yellow;
-  const auto line_number_fg = Color::GrayDark;
-};
+const auto current_line_bg = Color::GrayDark;
+const auto current_line_number_fg = Color::Yellow;
+const auto line_number_fg = Color::GrayDark;
+}; // namespace colors
 
 namespace ranges = std::ranges;
 namespace views = ranges::views;
@@ -38,12 +39,12 @@ private:
       } else if (event.character() == "k") {
         text.move_cursor_up();
         return true;
-      // } else if (event.character() == "J") {
-      //   text.move_window_down();
-      //   return true;
-      // } else if (event.character() == "K") {
-      //   text.move_window_up();
-      //   return true;
+        // } else if (event.character() == "J") {
+        //   text.move_window_down();
+        //   return true;
+        // } else if (event.character() == "K") {
+        //   text.move_window_up();
+        //   return true;
       } else if (event.character() == "z") {
         text.toggle_next_fold_on_line();
       }
@@ -54,17 +55,20 @@ private:
   ftxui::Element Render() override {
     auto viewport = text.render();
 
-    auto render_line_number = [&viewport] (text_line line) {
-      auto fg_color = (line.line_number == viewport.cursor_line ? colors::current_line_number_fg : colors::line_number_fg);
-      auto element = ftxui::text(std::to_string(line.line_number) + " ") | ftxui::color(fg_color);
+    auto render_line_number = [&viewport](text_line line) {
+      auto fg_color = (line.line_number == viewport.cursor_line
+                           ? colors::current_line_number_fg
+                           : colors::line_number_fg);
+      auto element = ftxui::text(std::to_string(line.line_number) + " ") |
+                     ftxui::color(fg_color);
       return element;
     };
-    
-    ftxui::Elements text_line_numbers = viewport.lines
-      | views::transform(render_line_number)
-      | ranges::to<ftxui::Elements>();
-    
-    auto render_line = [&viewport] (text_line line) {
+
+    ftxui::Elements text_line_numbers = viewport.lines |
+                                        views::transform(render_line_number) |
+                                        ranges::to<ftxui::Elements>();
+
+    auto render_line = [&viewport](text_line line) {
       auto element = ftxui::text(line.text);
       if (line.line_number == viewport.cursor_line) {
         element |= ftxui::bgcolor(colors::current_line_bg);
@@ -72,9 +76,9 @@ private:
       return element;
     };
 
-    ftxui::Elements text_lines = viewport.lines
-      | views::transform(render_line)
-      | ranges::to<ftxui::Elements>();
+    ftxui::Elements text_lines = viewport.lines |
+                                 views::transform(render_line) |
+                                 ranges::to<ftxui::Elements>();
 
     auto elements = ftxui::hbox({vbox(text_line_numbers), vbox(text_lines)});
     if (viewport.eof_visible) {
@@ -84,8 +88,67 @@ private:
   }
 };
 
-// class command_line : public ftxui:ComponentBase {
-//
-// }
+class main_ui {
+public:
+  ftxui::Component make_component(text_viewer t, const ftxui::ScreenInteractive* screen_) {
+    assert(screen_ != nullptr);
+    screen = screen_;
 
-export ftxui::Component main_ui(text_viewer t) { return ftxui::Make<pager>(std::move(t)); }
+    auto top_bar = ftxui::Container::Horizontal({status_display(), command_line()});
+    return ftxui::Container::Vertical(
+        {top_bar, ftxui::Make<pager>(std::move(t))},
+        &vertical_divider_selected)
+      | ftxui::CatchEvent([&] (ftxui::Event event) {
+        if (event.is_character() && event.character() == "/") {
+          current_state = menu_state::Search;
+          vertical_divider_selected = 0;
+          return true;
+        } else if (event.is_character() && event.character() == ":") {
+          current_state = menu_state::Command;
+          vertical_divider_selected = 0;
+        } else if (event == ftxui::Event::Escape && current_state != menu_state::View) {
+          current_state = menu_state::View;
+          vertical_divider_selected = 1;
+          return true;
+        }
+        return false;
+      });
+  }
+
+private:
+  ftxui::Component status_display() {
+    return ftxui::Renderer([&] {
+      if (current_state == menu_state::View) {
+        return ftxui::text("[VIEW]");
+      } else if (current_state == menu_state::Search) {
+        return ftxui::text("/SEARCH/");
+      } else {
+        return ftxui::text(":CMD:");
+      }
+    });
+  }
+  ftxui::Component command_line() {
+    ftxui::InputOption options;
+    options.multiline = false;
+    options.transform = [](ftxui::InputState state) {
+      state.element |= ftxui::bgcolor(ftxui::Color::Default);
+      return state.element;
+    };
+    auto input = ftxui::Input(options);
+    return input;
+  }
+
+  enum menu_state { Search, Command, View };
+
+  menu_state current_state = View;
+  int vertical_divider_selected = 1;
+
+  // imagine this is a &'a mut and the type was main_ui<'a>...
+  const ftxui::ScreenInteractive* screen = nullptr;
+};
+
+main_ui ui;
+
+export ftxui::Component main_ui(text_viewer t, const ftxui::ScreenInteractive* screen) {
+  return ui.make_component(std::move(t), screen);
+}

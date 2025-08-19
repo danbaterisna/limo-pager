@@ -35,7 +35,7 @@ int main(int argc, char** argv) {
   auto screen_dims = Terminal::Size();
   auto viewer = text_viewer(screen_dims.dimy, screen_dims.dimx, input);
 
-  auto component = main_ui(viewer);
+  auto component = main_ui(viewer, &screen);
 
   auto wrapped = CatchEvent(component, [&](Event event) {
     if (event == Event::Character('q')) {
