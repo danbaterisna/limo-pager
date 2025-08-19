@@ -42,8 +42,10 @@ TEST(Viewer, MoveWindowDown) {
   text_viewport output = viewer.render();
 
   EXPECT_FALSE(output.eof_visible);
-  EXPECT_THAT(output.lines, ElementsAre(Line(Eq(2), StrEq("line2")),
-                                        Line(Eq(3), StrEq("line3"))));
+  EXPECT_THAT(output.lines[0].line_number, Eq(2));
+  EXPECT_THAT(output.lines[0].text, StrEq("line2"));
+  EXPECT_THAT(output.lines[1].line_number, Eq(3));
+  EXPECT_THAT(output.lines[1].text, StrEq("line3"));
 }
 
 TEST(Viewer, MoveCursorDown) {
@@ -58,4 +60,20 @@ TEST(Viewer, MoveCursorDown) {
   EXPECT_THAT(output.lines, ElementsAre(Line(Eq(3), StrEq("line3")),
                                         Line(Eq(4), StrEq("line4"))));
 }
+
+text_viewer sample_viewer_2(uint32_t height, uint32_t width) {
+  auto input_file = input_file::input_file("test_file",  "line1line1line1\nline2line2line2\n");
+  return text_viewer(height, width, input_file);
+}
+
+TEST(Viewer, Folding) {
+  text_viewer viewer = sample_viewer_2(10, 6);
+  text_viewport output = viewer.render();
+  ASSERT_THAT(output.lines.size(), 6);
+  EXPECT_THAT(output.lines[0], Line(Eq(1), StrEq("line1")));
+  EXPECT_THAT(output.lines[1], Line(Eq(1), StrEq("line1")));
+  EXPECT_THAT(output.lines[2], Line(Eq(1), StrEq("line1")));
+  EXPECT_THAT(output.lines[3], Line(Eq(2), StrEq("line2")));
+  EXPECT_THAT(output.lines[4], Line(Eq(2), StrEq("line2")));
+  EXPECT_THAT(output.lines[5], Line(Eq(2), StrEq("line2")));
 }
