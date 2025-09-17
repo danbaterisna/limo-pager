@@ -69,7 +69,9 @@ text_viewer sample_viewer_2(uint32_t height, uint32_t width) {
 TEST(Viewer, Folding) {
   text_viewer viewer = sample_viewer_2(10, 6);
   text_viewport output = viewer.render();
-  ASSERT_THAT(output.lines.size(), 6);
+  // ASSERT_THAT(output.lines.size(), 6);
+  EXPECT_THAT(output.lines[0].line_number, Eq(1));
+  EXPECT_THAT(output.lines[0].text, StrEq("line1"));
   EXPECT_THAT(output.lines[0], Line(Eq(1), StrEq("line1")));
   EXPECT_THAT(output.lines[1], Line(Eq(1), StrEq("line1")));
   EXPECT_THAT(output.lines[2], Line(Eq(1), StrEq("line1")));

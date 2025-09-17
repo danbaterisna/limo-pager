@@ -24,11 +24,11 @@ public:
     }
   }
 
-  folding::location get_virtual_location(folding::location actual) {
+  folding::location get_virtual_location(folding::location actual) const {
     return get_virtual_span(actual).first;
   }
 
-  std::pair<folding::location, folding::location> get_virtual_span(folding::location actual) {
+  std::pair<folding::location, folding::location> get_virtual_span(folding::location actual) const {
     auto enclosing_fold =
         fold_db->largest_closed_surrounding_fold(actual.byte_offset);
     if (!enclosing_fold.has_value()) {
@@ -39,7 +39,7 @@ public:
     }
   }
 
-  std::optional<uint32_t> get_next_virtual_line(folding::location loc) {
+  std::optional<uint32_t> get_next_virtual_line(folding::location loc) const {
     auto starting_location = get_virtual_location(loc);
     auto current_location = starting_location;
     while (true) {
@@ -75,7 +75,7 @@ public:
     return get_virtual_location(current_location).line_number;
   }
 
-  std::optional<uint32_t> get_prev_virtual_line(folding::location loc) {
+  std::optional<uint32_t> get_prev_virtual_line(folding::location loc) const {
     auto starting_location = get_virtual_location(loc);
     auto current_location = starting_location;
     while (true) {
@@ -114,7 +114,7 @@ private:
 
   std::vector<uint32_t> line_starts;
 
-  folding::location location_of_line_start(uint32_t line_number) {
+  folding::location location_of_line_start(uint32_t line_number) const {
     return folding::location(line_number, line_starts[line_number - 1]);
   }
 };

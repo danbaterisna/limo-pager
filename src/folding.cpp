@@ -1,11 +1,13 @@
 module;
 
+#include <algorithm>
+#include <cassert>
 #include <cstdint>
 #include <functional>
 #include <map>
-#include <set>
 #include <optional>
 #include <ranges>
+#include <set>
 #include <vector>
 
 export module folding;
@@ -21,6 +23,10 @@ export struct location {
 export struct fold {
   location start, end;
   fold(location start, location end) : start{start}, end{end} {}
+  uint32_t length() { return end.byte_offset - start.byte_offset; }
+  bool contains(uint32_t off) {
+    return start.byte_offset <= off && off <= end.byte_offset;
+  }
 };
 
 export using fold_set = std::vector<fold>;
@@ -41,10 +47,12 @@ public:
       folds_by_start_offset.emplace(fold.start.byte_offset, id(idx, id_key{}));
       close_fold(id(idx, id_key{}));
     }
+    find_fold_parents();
   }
 
   // handles for fold. the id_key constructor parameter ensures
   // it can only be created inside a fold_database
+  // to future me rewriting this in rust use a lifetime constraint for this ty
   class id {
     uint32_t v;
     id(uint32_t v, id_key) : v{v} {}
@@ -57,12 +65,12 @@ public:
   using offset = uint32_t;
   bool is_open(id fold_id) const { return fold_state.at(fold_id); }
   fold get_fold(id fold_id) const { return folds[fold_id.v]; }
-  void close_fold(id fold_id) { 
+  void close_fold(id fold_id) {
     fold_state[fold_id] = false;
     closed_fold_starts.insert(get_fold(fold_id).start.byte_offset);
     clear_largest_closed_cache();
   }
-  void open_fold(id fold_id) { 
+  void open_fold(id fold_id) {
     fold_state[fold_id] = true;
     closed_fold_starts.erase(get_fold(fold_id).start.byte_offset);
     clear_largest_closed_cache();
@@ -81,16 +89,15 @@ public:
       return largest_closed_cache.at(offset);
     }
     std::optional<id> ans{std::nullopt};
-    for (const auto &[fold_start, fold_id] : folds_by_start_offset) {
-      auto fold = get_fold(fold_id);
-      if (fold_start <= offset && offset <= fold.end.byte_offset &&
-          !is_open(fold_id)) {
-        if (!ans.has_value() ||
-            fold.start.byte_offset < get_fold(*ans).start.byte_offset) {
-          ans = fold_id;
-        }
+    for (auto current = enclosing_fold(offset); current.has_value();
+         current = fold_parent(*current)) {
+      if (!is_open(*current)) {
+
+        ans = current;
       }
     }
+    return ans;
+
     largest_closed_cache.insert(std::pair{offset, ans});
     return ans;
   }
@@ -129,7 +136,6 @@ public:
     } else {
       return folds_by_start_offset.at(*prev(prev_fold, 1));
     }
-    
   }
 
 private:
@@ -137,11 +143,75 @@ private:
   std::map<id, bool> fold_state;
   std::map<offset, id> folds_by_start_offset;
   std::set<offset> closed_fold_starts;
+  // map with the property that if an offset is surrounded by a fold,
+  // that fold must be _enclosing_fold.upper_bound(offset)
+  std::map<offset, id> _enclosing_fold;
+  // smallest enclosing fold of a given fold
+  std::map<id, id> _fold_parent;
 
   mutable std::map<offset, std::optional<id>> largest_closed_cache;
 
-  void clear_largest_closed_cache() {
-    largest_closed_cache.clear();
+  void clear_largest_closed_cache() { largest_closed_cache.clear(); }
+
+  std::optional<id> fold_parent(id fold_id) const {
+    auto it = _fold_parent.find(fold_id);
+    if (it == _fold_parent.end()) {
+      return std::nullopt;
+    } else {
+      return it->second;
+    }
+  }
+
+  std::optional<id> enclosing_fold(offset off) const {
+    auto it = _enclosing_fold.upper_bound(off);
+    if (it == _enclosing_fold.end() || !get_fold(it->second).contains(off)) {
+      return std::nullopt;
+    } else {
+      return it->second;
+    }
+  }
+
+  void find_fold_parents() {
+    // use a standard sweep line algorithm to assign each fold's parent
+    using namespace std::ranges;
+    using fold_event = std::tuple<uint32_t, id, bool>;
+    // vector of {offset, fold id, is this a fold open}
+    std::vector<fold_event> linearized_endpoints =
+        folds | views::enumerate |
+        views::transform([](std::tuple<uint32_t, fold> idx_f) {
+          auto [idx, f] = idx_f;
+          return std::vector{
+              std::tuple{f.start.byte_offset, id(idx, id_key{}), true},
+              {f.end.byte_offset, id(idx, id_key{}), false}};
+        }) |
+        views::join | to<std::vector<std::tuple<uint32_t, id, bool>>>();
+    sort(linearized_endpoints, [this](fold_event a, fold_event b) {
+      auto &[a_offset, a_id, a_is_open] = a;
+      auto &[b_offset, b_id, b_is_open] = b;
+      if (a_offset != b_offset)
+        return a_offset < b_offset;
+      else if (a_is_open != b_is_open)
+        // we want to process opens before closes
+        return a_is_open > b_is_open;
+      else
+        // we want to process the shorter fold first
+        return get_fold(a_id).length() < get_fold(b_id).length();
+    });
+
+    std::vector<id> open_folds;
+    for (auto [offset, fold_id, is_open] : linearized_endpoints) {
+      if (is_open) {
+        if (!open_folds.empty()) {
+          _fold_parent.emplace(fold_id, open_folds.back());
+          _enclosing_fold.emplace(offset, open_folds.back());
+        }
+        open_folds.push_back(fold_id);
+      } else {
+        assert(!open_folds.empty() && open_folds.back() == fold_id);
+        _enclosing_fold.emplace(offset, fold_id);
+        open_folds.pop_back();
+      }
+    }
   }
 };
 
