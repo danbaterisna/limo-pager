@@ -135,8 +135,8 @@ public:
     auto line_after_window = file.get_loc_map().get_next_virtual_line(
         folding::location(last_visible_line, line_start(last_visible_line)));
 
-    return text_viewport(adjusted_lines, !line_after_window.has_value(), cursor_line,
-                         cursor_column);
+    return text_viewport(adjusted_lines, !line_after_window.has_value(),
+                         cursor_line, cursor_column);
   }
 
 private:
@@ -156,7 +156,8 @@ private:
     uint32_t max_line_number_length =
         std::ranges::max(lines | std::views::transform([](const text_line &t) {
                            return std::to_string(t.line_number).size();
-                         })) + 1;
+                         })) +
+        1;
     return max_line_number_length <= window_width
                ? window_width - max_line_number_length
                : 0;
@@ -166,16 +167,27 @@ private:
 
   std::vector<text_line>
   adjust_for_word_wrap(std::vector<text_line> &lines) const {
-  // TODO this makes copies of the underlying text because im skill issue. we'd need to
-  // change 
-    // first, cut up the lines into pieces that fit in a single line
-    uint32_t actual_screen_width = width_of_text_display(lines); 
+    // TODO this makes copies of the underlying text because im skill issue.
+    // we'd need to change first, cut up the lines into pieces that fit in a
+    // single line
+    uint32_t actual_screen_width = width_of_text_display(lines);
     std::vector<text_line> cut_lines;
     for (const text_line &line : lines) {
+      // special case for zero-sized lines
+      if (line.text.size() == 0) {
+        cut_lines.emplace_back(line);
+        continue;
+      }
       uint32_t current_pos = 0;
       while (current_pos < line.text.size()) {
-        uint32_t current_cut_before = std::min((uint32_t)line.text.size(), current_pos + actual_screen_width);
-        cut_lines.emplace_back(line.line_number, std::string(line.text.begin() + current_pos, line.text.begin() + current_cut_before));
+        // find where to cut the line. this can be past the end, if it all fits,
+        // or we need to wrap.
+        uint32_t current_cut_before = std::min(
+            (uint32_t)line.text.size(), current_pos + actual_screen_width);
+        cut_lines.emplace_back(
+            line.line_number,
+            std::string(line.text.begin() + current_pos,
+                        line.text.begin() + current_cut_before));
         current_pos = current_cut_before;
       }
     }
@@ -200,7 +212,8 @@ private:
       uint32_t substr_length = end - start + 1;
 
       // remove any newlines at the end of the string
-      if (file.get_text()[end] == '\n') --substr_length;
+      if (file.get_text()[end] == '\n')
+        --substr_length;
 
       text_content += file.get_text().substr(start, substr_length);
       current_offset = end + 1;
@@ -213,8 +226,9 @@ private:
       // if there is a fold on the current line, and we're not there yet, render
       // until the fold
       if (next_fold_id.has_value() &&
-          get_fold_db()->get_fold(*next_fold_id).start.line_number ==
-              starting_line) {
+          get_fold_db()->get_fold(*next_fold_id).start.byte_offset >
+              current_offset &&
+          get_fold_db()->get_fold(*next_fold_id).start.line_number == current_line) {
         render_range(current_offset,
                      get_fold_db()->get_fold(*next_fold_id).start.byte_offset -
                          1);

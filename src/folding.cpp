@@ -120,21 +120,25 @@ public:
     }
   }
 
+  /// Find the next closed fold after or including a given offset.
   std::optional<id> get_next_closed_fold(offset offset) const {
     auto next_fold = closed_fold_starts.upper_bound(offset);
     if (next_fold == closed_fold_starts.end()) {
       return std::nullopt;
     } else {
-      return folds_by_start_offset.at(*next_fold);
+      auto fold = folds_by_start_offset.at(*next_fold);
+      return largest_closed_surrounding_fold(get_fold(fold).start.byte_offset);
     }
   }
 
+  /// Find the previous closed fold before or including a given offset.
   std::optional<id> get_prev_closed_fold(offset offset) const {
     auto prev_fold = closed_fold_starts.lower_bound(offset);
     if (prev_fold == closed_fold_starts.begin()) {
       return std::nullopt;
     } else {
-      return folds_by_start_offset.at(*prev(prev_fold, 1));
+      auto fold = folds_by_start_offset.at(*prev(prev_fold, 1));
+      return largest_closed_surrounding_fold(get_fold(fold).start.byte_offset);
     }
   }
 
