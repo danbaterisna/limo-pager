@@ -212,7 +212,7 @@ private:
         open_folds.push_back(fold_id);
       } else {
         assert(!open_folds.empty() && open_folds.back() == fold_id);
-        _enclosing_fold.emplace(offset, fold_id);
+        _enclosing_fold.emplace(offset + 1, fold_id);
         open_folds.pop_back();
       }
     }
