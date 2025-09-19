@@ -8,6 +8,7 @@ module;
 export module ui;
 
 import text_viewer;
+import virtual_text;
 import event_helper;
 
 namespace colors {
@@ -56,11 +57,7 @@ private:
     auto viewport = text.render();
 
     auto render_line_number = [&viewport](text_line line) {
-      auto fg_color = (line.line_number == viewport.cursor_line
-                           ? colors::current_line_number_fg
-                           : colors::line_number_fg);
-      auto element = ftxui::text(std::to_string(line.line_number) + " ") |
-                     ftxui::color(fg_color);
+      auto element = ftxui::text(std::to_string(line.line_number) + " ");
       return element;
     };
 
@@ -69,11 +66,13 @@ private:
                                         ranges::to<ftxui::Elements>();
 
     auto render_line = [&viewport](text_line line) {
-      auto element = ftxui::text(line.text);
-      if (line.line_number == viewport.cursor_line) {
-        element |= ftxui::bgcolor(colors::current_line_bg);
-      }
-      return element;
+      auto elements = line.chunks
+        | std::views::transform([] (virtual_text t) {
+            return ftxui::text(t.text);
+          })
+        | std::ranges::to<ftxui::Elements>();
+
+      return ftxui::hbox(elements);
     };
 
     ftxui::Elements text_lines = viewport.lines |
