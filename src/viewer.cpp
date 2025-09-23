@@ -56,6 +56,10 @@ public:
 
     initialize_line_starts();
   }
+ 
+  uint32_t cursor_line_number() {
+    return cursor_line; 
+  }
 
   void force_cursor_inside_window() {
     while (!cursor_in_window()) {
@@ -160,7 +164,8 @@ public:
             "[...]\n",
             folding::location(line_number_of_offset(fold_start), fold_start),
             folding::location(line_number_of_offset(fold_end), fold_end),
-            true
+            true,
+            style::FoldHighlight
           );
           current_offset = next_fold.end.byte_offset + 1;
           current_line = next_fold.end.line_number;

@@ -18,6 +18,10 @@ export struct location {
   uint32_t line_number, byte_offset;
   location(uint32_t line_number, uint32_t byte_offset)
       : line_number{line_number}, byte_offset{byte_offset} {}
+
+  auto operator<=> (const location &other) {
+    return byte_offset <=> other.byte_offset;
+  }
 };
 
 export struct fold {

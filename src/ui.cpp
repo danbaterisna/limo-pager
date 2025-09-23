@@ -17,6 +17,7 @@ using namespace ftxui;
 const auto current_line_bg = Color::GrayDark;
 const auto current_line_number_fg = Color::Yellow;
 const auto line_number_fg = Color::GrayDark;
+const auto fold_placeholder_bg = Color::RGB(11, 77, 44); // dark green
 }; // namespace colors
 
 namespace ranges = std::ranges;
@@ -55,9 +56,13 @@ private:
 
   ftxui::Element Render() override {
     auto viewport = text.render();
-
-    auto render_line_number = [&viewport](text_line line) {
+    auto render_line_number = [&viewport, this](text_line line) {
       auto element = ftxui::text(std::to_string(line.line_number) + " ");
+      if (line.line_number == text.cursor_line_number()) {
+        element |= ftxui::color(colors::current_line_number_fg);
+      } else {
+        element |= ftxui::color(colors::line_number_fg);
+      }
       return element;
     };
 
@@ -65,14 +70,22 @@ private:
                                         views::transform(render_line_number) |
                                         ranges::to<ftxui::Elements>();
 
-    auto render_line = [&viewport](text_line line) {
+    auto render_line = [&viewport, this](text_line line) {
       auto elements = line.chunks
         | std::views::transform([] (virtual_text t) {
-            return ftxui::text(t.text);
+            auto element = ftxui::text(t.text);
+            if (t.text_style == style::FoldHighlight) {
+              element |= ftxui::bgcolor(colors::fold_placeholder_bg);
+            }
+            return element;
           })
         | std::ranges::to<ftxui::Elements>();
 
-      return ftxui::hbox(elements);
+      auto single_line = ftxui::hbox(elements);
+      if (line.line_number == text.cursor_line_number()) {
+        single_line |= ftxui::bgcolor(colors::current_line_bg);
+      }
+      return single_line;
     };
 
     ftxui::Elements text_lines = viewport.lines |
