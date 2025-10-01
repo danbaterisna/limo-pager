@@ -34,9 +34,9 @@ FetchContent_Declare(
 set(gtest_force_shared_crt ON CACHE BOOL "" FORCE)
 FetchContent_MakeAvailable(googletest)
 
-add_executable(sviewer src/main.cpp)
+add_executable(limo src/main.cpp)
 
-target_sources(sviewer PUBLIC FILE_SET CXX_MODULES FILES 
+target_sources(limo PUBLIC FILE_SET CXX_MODULES FILES 
   src/viewer.cpp 
   src/ui.cpp 
   src/org_parser.cpp 
@@ -48,11 +48,11 @@ target_sources(sviewer PUBLIC FILE_SET CXX_MODULES FILES
   src/virtual_text.cpp
 )
 
-target_include_directories(sviewer PRIVATE src)
+target_include_directories(limo PRIVATE src)
 
-target_compile_features(sviewer PUBLIC cxx_std_23)
+target_compile_features(limo PUBLIC cxx_std_23)
 
-target_link_libraries(sviewer
+target_link_libraries(limo
   PRIVATE ftxui::screen
   PRIVATE ftxui::dom
   PRIVATE ftxui::component  # Not needed fohis example.
